@@ -153,7 +153,7 @@ class TestToolExecution:
         # Update block
         update_result = await server._tool_manager.call_tool("API-update-a-block", {
             "block_id": block_id,
-            "block_data": {"paragraph": {"rich_text": [{"type": "text", "text": {"content": "Updated"}}]}},
+            "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Updated"}}]},
         })
         updated = json.loads(update_result)
         assert updated["paragraph"]["rich_text"][0]["text"]["content"] == "Updated"
@@ -247,4 +247,6 @@ class TestToolExecution:
             "page_id": "nonexistent-id",
         })
         data = json.loads(result)
-        assert "error" in data
+        assert data["object"] == "error"
+        assert data["status"] == 404
+        assert "message" in data

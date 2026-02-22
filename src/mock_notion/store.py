@@ -101,6 +101,20 @@ class NotionStore:
             if "id" not in ds:
                 ds["id"] = _new_id()
             self._data_sources[ds["id"]] = ds
+        for db in data.get("databases", []):
+            if "id" not in db:
+                db["id"] = _new_id()
+            self._databases[db["id"]] = db
+        for comment in data.get("comments", []):
+            if "id" not in comment:
+                comment["id"] = _new_id()
+            self._comments[comment["id"]] = comment
+        for user in data.get("users", []):
+            if "id" not in user:
+                user["id"] = _new_id()
+            self._users[user["id"]] = user
+        for parent_id, child_ids in data.get("children", {}).items():
+            self._children[parent_id] = child_ids
 
     # ── Users ────────────────────────────────────────────────
 

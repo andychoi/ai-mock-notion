@@ -10,6 +10,10 @@ from mcp.server.fastmcp import FastMCP
 from mock_notion.store import NotionStore
 
 
+def _error_response(message: str, status: int = 404) -> str:
+    return json.dumps({"object": "error", "status": status, "message": message})
+
+
 def create_server(store: NotionStore | None = None) -> FastMCP:
     """Create a FastMCP server with all 22 Notion API tools.
 
@@ -37,7 +41,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_user(user_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-get-users")
     def get_users(
@@ -75,7 +79,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_page(page_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-post-page")
     def post_page(
@@ -118,7 +122,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
                 )
             )
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-retrieve-a-page-property")
     def retrieve_a_page_property(page_id: str, property_id: str) -> str:
@@ -126,7 +130,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_page_property(page_id, property_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-move-page")
     def move_page(page_id: str, parent: dict) -> str:
@@ -134,7 +138,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.move_page(page_id=page_id, parent=parent))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     # ── Blocks ───────────────────────────────────────────────
 
@@ -144,7 +148,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_block(block_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-get-block-children")
     def get_block_children(
@@ -174,18 +178,37 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
     def update_a_block(
         block_id: str,
         archived: bool | None = None,
-        block_data: dict | None = None,
+        paragraph: dict | None = None,
+        heading_1: dict | None = None,
+        heading_2: dict | None = None,
+        heading_3: dict | None = None,
+        bulleted_list_item: dict | None = None,
+        numbered_list_item: dict | None = None,
+        to_do: dict | None = None,
+        toggle: dict | None = None,
+        code: dict | None = None,
+        quote: dict | None = None,
+        callout: dict | None = None,
     ) -> str:
-        """Update a block. The block_data dict contains type-specific data."""
+        """Update a block."""
         try:
             kwargs: dict[str, Any] = {}
-            if block_data:
-                kwargs.update(block_data)
-            return json.dumps(
-                store.update_block(block_id=block_id, archived=archived, **kwargs)
-            )
+            if archived is not None:
+                kwargs["archived"] = archived
+            # Collect whichever block type was provided
+            for block_type_name, block_type_val in [
+                ("paragraph", paragraph), ("heading_1", heading_1),
+                ("heading_2", heading_2), ("heading_3", heading_3),
+                ("bulleted_list_item", bulleted_list_item),
+                ("numbered_list_item", numbered_list_item),
+                ("to_do", to_do), ("toggle", toggle),
+                ("code", code), ("quote", quote), ("callout", callout),
+            ]:
+                if block_type_val is not None:
+                    kwargs[block_type_name] = block_type_val
+            return json.dumps(store.update_block(block_id, **kwargs))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-delete-a-block")
     def delete_a_block(block_id: str) -> str:
@@ -193,7 +216,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.delete_block(block_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     # ── Data Sources ─────────────────────────────────────────
 
@@ -203,7 +226,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_data_source(data_source_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-create-a-data-source")
     def create_a_data_source(
@@ -234,7 +257,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
                 )
             )
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-query-data-source")
     def query_data_source(
@@ -256,7 +279,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
                 )
             )
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     # ── Databases ────────────────────────────────────────────
 
@@ -266,7 +289,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.get_database(database_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     @server.tool(name="API-list-data-source-templates")
     def list_data_source_templates(data_source_id: str) -> str:
@@ -274,7 +297,7 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         try:
             return json.dumps(store.list_data_source_templates(data_source_id))
         except KeyError as e:
-            return json.dumps({"error": str(e)})
+            return _error_response(str(e))
 
     # ── Comments ─────────────────────────────────────────────
 
@@ -305,7 +328,3 @@ def create_server(store: NotionStore | None = None) -> FastMCP:
         )
 
     return server
-
-
-# Default server instance for direct use
-mcp = create_server()
